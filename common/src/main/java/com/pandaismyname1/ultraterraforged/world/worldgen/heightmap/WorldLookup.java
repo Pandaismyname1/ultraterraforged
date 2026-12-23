@@ -32,6 +32,14 @@ public class WorldLookup {
 		this.levels = context.levels;
 	}
 
+	/**
+	 * The heightmap of the calling thread, made if it has none yet. Heightmaps keep caches, so each thread has its own:
+	 * ask again on every thread rather than handing one over. For other mods (docs/integration.md); ReTerraForged had it.
+	 */
+	public Heightmap getHeightmap() {
+		return this.context.localHeightmap.get();
+	}
+
 	public void setCullNoiseSections(boolean cullNoiseSections) {
 		this.cullNoiseSections = cullNoiseSections;
 	}

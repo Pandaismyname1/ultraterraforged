@@ -32,6 +32,8 @@ public class WetlandPopulator {
     private float shift;
     // off where the river drops too steeply for a marsh
     private boolean enabled = true;
+    // whether its water has its level yet
+    private boolean levelled;
     
     public WetlandPopulator(int seed, Vec2f a, Vec2f b, float radius, Levels levels) {
         this.a = a;
@@ -64,12 +66,34 @@ public class WetlandPopulator {
     // the wetland's water surface, when wetlands lie above the sea
     public void setWaterLevel(float level) {
     	this.shift = level - this.water;
+    	this.enabled = true;
+    	this.levelled = true;
+    }
+
+    public float radius() {
+    	return this.radius;
     }
     
     public void disable() {
     	this.enabled = false;
     }
     
+    /**
+     * Carves the land as {@link #apply} does, for working out where the water of the rivers near the wetland lies; no
+     * lower than its mounds, so a river running level with the wetland isn't brought below it. Nothing until its water has
+     * its level.
+     */
+    public void applyLand(Cell cell, float rx, float rz, float x, float z) {
+    	if (!this.levelled) {
+    		return;
+    	}
+    	float ground = cell.height;
+    	this.apply(cell, rx, rz, x, z);
+    	if (cell.height < ground) {
+    		cell.height = Math.min(ground, Math.max(cell.height, this.moundMax + this.shift));
+    	}
+    }
+
     public void apply(Cell cell, float rx, float rz, float x, float z) {
         if (!this.enabled) {
         	return;

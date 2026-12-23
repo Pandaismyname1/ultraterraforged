@@ -12,6 +12,9 @@ import com.pandaismyname1.ultraterraforged.world.worldgen.tile.Tile;
 import com.pandaismyname1.ultraterraforged.world.worldgen.util.FastRandom;
 
 public class Erosion implements Filter {
+    // erosion eases off over this many blocks towards the cells it leaves alone
+    private static final int EASE = 4;
+    private static final float DIAGONAL = 1.4F;
     private float erodeSpeed;
     private float depositSpeed;
     private float initialSpeed;
@@ -22,8 +25,10 @@ public class Erosion implements Filter {
     private int seed;
     private int mapSize;
     private Modifier modifier;
+    private boolean easeOff;
     
-    public Erosion(int seed, int mapSize, FilterSettings.Erosion settings, Modifier modifier) {
+    public Erosion(int seed, int mapSize, FilterSettings.Erosion settings, Modifier modifier, boolean easeOff) {
+        this.easeOff = easeOff;
         this.seed = seed;
         this.mapSize = mapSize;
         this.modifier = modifier;
@@ -51,6 +56,8 @@ public class Erosion implements Filter {
         int mapSize = size.total();
         float maxPos = mapSize - 2;
         Cell[] cells = tile.getBacking();
+        // how much of the erosion each cell gets, or null for all of it; not a field, as tiles are filtered on many threads
+        float[] share = this.easeOff ? share(cells, mapSize) : null;
         TerrainPos gradient1 = new TerrainPos();
         TerrainPos gradient2 = new TerrainPos();
         FastRandom random = new FastRandom();
@@ -68,13 +75,60 @@ public class Erosion implements Filter {
                     float posZ = relZ + random.nextInt(16);
                     posX = NoiseUtil.clamp(posX, 1.0f, maxPos);
                     posZ = NoiseUtil.clamp(posZ, 1.0f, maxPos);
-                    this.applyDrop(posX, posZ, cells, mapSize, gradient1, gradient2);
+                    this.applyDrop(posX, posZ, cells, share, mapSize, gradient1, gradient2);
                 }
             }
         }
     }
     
-    private void applyDrop(float posX, float posY, Cell[] cells, int mapSize, TerrainPos gradient1, TerrainPos gradient2) {
+    // the walls of canyons are kept from erosion; worn down in full right beside them, the ground left their rims standing
+    // as rows of spikes (#25). From 0 at the cells erosion leaves alone to 1 further off, by their distance, found in a
+    // pass from either corner
+    private static float[] share(Cell[] cells, int mapSize) {
+        float[] distance = new float[cells.length];
+        for (int i = 0; i < distance.length; i++) {
+            distance[i] = cells[i].erosionMask ? 0.0F : EASE + 1;
+        }
+        for (int i = 0; i < distance.length; i++) {
+            nearer(distance, i, mapSize, -1);
+        }
+        for (int i = distance.length - 1; i >= 0; i--) {
+            nearer(distance, i, mapSize, 1);
+        }
+        for (int i = 0; i < distance.length; i++) {
+            distance[i] /= EASE + 1;
+        }
+        return distance;
+    }
+
+    // a cell's distance by way of the neighbours on one side, before it (-1) or after it (1)
+    private static void nearer(float[] distance, int index, int mapSize, int side) {
+        int x = index % mapSize;
+        int z = index / mapSize;
+        boolean ahead = x + side >= 0 && x + side < mapSize;
+        boolean behind = x - side >= 0 && x - side < mapSize;
+        float nearest = distance[index];
+        if (ahead) {
+            nearest = Math.min(nearest, distance[index + side] + 1.0F);
+        }
+        if (z + side >= 0 && z + side < mapSize) {
+            int row = index + side * mapSize;
+            nearest = Math.min(nearest, distance[row] + 1.0F);
+            if (ahead) {
+                nearest = Math.min(nearest, distance[row + side] + DIAGONAL);
+            }
+            if (behind) {
+                nearest = Math.min(nearest, distance[row - side] + DIAGONAL);
+            }
+        }
+        distance[index] = nearest;
+    }
+
+    private static float share(float[] shares, int index) {
+        return shares == null ? 1.0F : shares[index];
+    }
+
+    private void applyDrop(float posX, float posY, Cell[] cells, float[] shares, int mapSize, TerrainPos gradient1, TerrainPos gradient2) {
         float dirX = 0.0f;
         float dirY = 0.0f;
         float sediment = 0.0f;
@@ -110,10 +164,10 @@ public class Erosion implements Filter {
             if (sediment > sedimentCapacity || deltaHeight > 0.0f) {
                 float amountToDeposit = (deltaHeight > 0.0f) ? Math.min(deltaHeight, sediment) : ((sediment - sedimentCapacity) * this.depositSpeed);
                 sediment -= amountToDeposit;
-                this.deposit(cells[dropletIndex], amountToDeposit * (1.0f - cellOffsetX) * (1.0f - cellOffsetY));
-                this.deposit(cells[dropletIndex + 1], amountToDeposit * cellOffsetX * (1.0f - cellOffsetY));
-                this.deposit(cells[dropletIndex + mapSize], amountToDeposit * (1.0f - cellOffsetX) * cellOffsetY);
-                this.deposit(cells[dropletIndex + mapSize + 1], amountToDeposit * cellOffsetX * cellOffsetY);
+                this.deposit(cells[dropletIndex], share(shares, dropletIndex) * amountToDeposit * (1.0f - cellOffsetX) * (1.0f - cellOffsetY));
+                this.deposit(cells[dropletIndex + 1], share(shares, dropletIndex + 1) * amountToDeposit * cellOffsetX * (1.0f - cellOffsetY));
+                this.deposit(cells[dropletIndex + mapSize], share(shares, dropletIndex + mapSize) * amountToDeposit * (1.0f - cellOffsetX) * cellOffsetY);
+                this.deposit(cells[dropletIndex + mapSize + 1], share(shares, dropletIndex + mapSize + 1) * amountToDeposit * cellOffsetX * cellOffsetY);
             } else {
                 float amountToErode = Math.min((sedimentCapacity - sediment) * this.erodeSpeed, -deltaHeight);
                 for (int brushPointIndex = 0; brushPointIndex < this.erosionBrushIndices[dropletIndex].length; ++brushPointIndex) {
@@ -121,7 +175,7 @@ public class Erosion implements Filter {
                     Cell cell = cells[nodeIndex];
                     float brushWeight = this.erosionBrushWeights[dropletIndex][brushPointIndex];
                     float weighedErodeAmount = amountToErode * brushWeight;
-                    float deltaSediment = Math.min(cell.height, weighedErodeAmount);
+                    float deltaSediment = Math.min(cell.height, weighedErodeAmount) * share(shares, nodeIndex);
                     this.erode(cell, deltaSediment);
                     sediment += deltaSediment;
                 }
@@ -193,7 +247,7 @@ public class Erosion implements Filter {
     }
     
     public static IntFunction<Erosion> factory(GeneratorContext context) {
-        return new Factory(context.seed.root(), context.preset.filters(), context.levels);
+        return new Factory(context.seed.root(), context.preset.filters(), context.levels, context.preset.landforms().canyons.enabled);
     }
     
     private static class TerrainPos {
@@ -229,8 +283,10 @@ public class Erosion implements Filter {
         private final int seed;
         private final Modifier modifier;
         private final FilterSettings.Erosion settings;
+        private final boolean easeOff;
         
-        private Factory(int seed, FilterSettings filters, Levels levels) {
+        private Factory(int seed, FilterSettings filters, Levels levels, boolean easeOff) {
+            this.easeOff = easeOff;
             this.seed = seed + SEED_OFFSET;
             this.settings = filters.erosion.copy();
             this.modifier = Modifier.range(levels.ground, levels.ground(15));
@@ -238,7 +294,7 @@ public class Erosion implements Filter {
         
         @Override
         public Erosion apply(int size) {
-            return new Erosion(this.seed, size, this.settings, this.modifier);
+            return new Erosion(this.seed, size, this.settings, this.modifier, this.easeOff);
         }
     }
 }

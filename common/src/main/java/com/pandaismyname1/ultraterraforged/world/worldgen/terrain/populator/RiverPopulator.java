@@ -1,5 +1,6 @@
 package com.pandaismyname1.ultraterraforged.world.worldgen.terrain.populator;
 
+import java.util.Arrays;
 import java.util.Random;
 
 import com.pandaismyname1.ultraterraforged.world.worldgen.cell.Cell;
@@ -23,6 +24,10 @@ public class RiverPopulator implements Comparable<RiverPopulator> {
     // the outer part of the banks, as a share of their width, is raised into a low embankment where the land beside a
     // river is lower than its water
     private static final float LEVEE = 0.3F;
+    // the valley's sides follow the water as it slopes on average over this many samples either way, and this many blocks
+    // out from the banks they are fully on that slope
+    private static final int SIDE_SAMPLES = 3;
+    private static final float SIDE_BLEND = 12.0F;
     public boolean main;
     private boolean connecting;
     private float fade;
@@ -42,6 +47,8 @@ public class RiverPopulator implements Comparable<RiverPopulator> {
     private Levels levels;
     // the water's surface from the source to the mouth, for rivers above the sea; null for rivers at sea level
     private float[] waterLevels;
+    // the same without its steps, for the valley's sides
+    private float[] sideLevels;
     // how far the river is moved sideways off its straight line, from the source to the mouth, so it follows the
     // land; null if it isn't
     private float[] route;
@@ -70,6 +77,19 @@ public class RiverPopulator implements Comparable<RiverPopulator> {
     
     public void setWaterLevels(float[] waterLevels) {
     	this.waterLevels = waterLevels;
+    	this.sideLevels = waterLevels == null ? null : smooth(waterLevels);
+    }
+
+    private static float[] smooth(float[] levels) {
+    	float[] smooth = new float[levels.length];
+    	for (int i = 0; i < levels.length; i++) {
+    		float sum = 0.0F;
+    		for (int k = i - SIDE_SAMPLES; k <= i + SIDE_SAMPLES; k++) {
+    			sum += levels[Math.max(0, Math.min(levels.length - 1, k))];
+    		}
+    		smooth[i] = sum / (SIDE_SAMPLES * 2 + 1);
+    	}
+    	return smooth;
     }
     
     public void setRoute(float[] route) {
@@ -78,12 +98,13 @@ public class RiverPopulator implements Comparable<RiverPopulator> {
 
     // how far the river is moved sideways off its line at this point along it, towards its normal
     public float routeOffset(float t) {
-    	if (this.route == null) {
-    		return 0.0F;
-    	}
-    	float position = NoiseUtil.clamp(t, 0.0F, 1.0F) * (this.route.length - 1);
-    	int index = Math.min((int) position, this.route.length - 2);
-    	return NoiseUtil.lerp(this.route[index], this.route[index + 1], position - index);
+    	return this.route == null ? 0.0F : interpolate(this.route, t);
+    }
+
+    private static float interpolate(float[] values, float t) {
+    	float position = NoiseUtil.clamp(t, 0.0F, 1.0F) * (values.length - 1);
+    	int index = Math.min((int) position, values.length - 2);
+    	return NoiseUtil.lerp(values[index], values[index + 1], position - index);
     }
 
     public boolean hasWaterLevels() {
@@ -95,6 +116,12 @@ public class RiverPopulator implements Comparable<RiverPopulator> {
     	return this.waterLevels == null ? this.waterLine : sample(this.waterLevels, t);
     }
     
+    // the levels the water has between two points along the river
+    public float[] waterLevels(float from, float to) {
+    	int samples = this.waterLevels.length;
+    	return Arrays.copyOfRange(this.waterLevels, stretch(from, samples), stretch(to, samples) + 1);
+    }
+
     // the water stays level from one sample to the next, so it changes in steps: small waterfalls
     private static float sample(float[] values, float t) {
     	return values[stretch(t, values.length)];
@@ -145,7 +172,7 @@ public class RiverPopulator implements Comparable<RiverPopulator> {
         	cell.riverWidth = (float) Math.sqrt(banksSize);
         }
         if (this.waterLevels != null) {
-        	this.carveRaised(cell, banks, banksSize, bedHeight, level);
+        	this.carveRaised(cell, banks, banksSize, bedHeight, level, t);
         	return;
         }
         if (banks >= banksSize) {
@@ -168,7 +195,7 @@ public class RiverPopulator implements Comparable<RiverPopulator> {
     // a channel down to the bed, as below the sea, with banks rising a little above the water at its edge; beyond that
     // the valley's sides rise at a climbable slope until they meet the land, so a river cutting through high ground
     // runs in a valley as wide as it is deep
-    private void carveRaised(Cell cell, float banks, float banksSize, float bedHeight, float level) {
+    private void carveRaised(Cell cell, float banks, float banksSize, float bedHeight, float level, float t) {
     	float width = (float) Math.sqrt(banksSize);
     	float distance = (float) Math.sqrt(banks);
     	float bankTop = level + BANK_RISE * this.levels.unit;
@@ -176,7 +203,9 @@ public class RiverPopulator implements Comparable<RiverPopulator> {
     	if (distance < width) {
     		target = NoiseUtil.lerp(bedHeight, bankTop, banks / banksSize);
     	} else {
-    		target = bankTop + (distance - width) * SIDE_SLOPE * this.levels.unit;
+    		// the water drops in steps; followed all the way up the valley's sides, each step was a cliff across them (#26)
+    		float sides = (interpolate(this.sideLevels, t) - level) * Math.min(1.0F, (distance - width) / SIDE_BLEND);
+    		target = Math.max(bankTop, bankTop + sides + (distance - width) * SIDE_SLOPE * this.levels.unit);
     	}
     	if (cell.height > target) {
     		cell.height = target;
