@@ -167,11 +167,14 @@ presets. Dedicated servers seed `config/ultraterraforged/server-preset.json` fro
   ModernFix installed too: its own surface builder doesn't know UltraTerraForged's surface rules, and steps aside
   for ModernFix.
 
+Other mods that read UltraTerraForged's terrain, such as far terrain renderers, find what to call in
+[docs/integration.md](docs/integration.md).
+
 ## Maven
 
 Builds are published to the `maven` branch of this repository on every release: `ultraterraforged-fabric` and
 `ultraterraforged-forge` (the Forge jar also serves NeoForge 1.20.1), each with a `sources` classifier, under the group
-`com.pandaismyname1.ultraterraforged`. Versions look like `1.0.4+1.20.1`.
+`com.pandaismyname1.ultraterraforged`. Versions look like `1.0.5+1.20.1`.
 
 ```groovy
 repositories {
@@ -187,7 +190,7 @@ repositories {
 }
 
 dependencies {
-    modImplementation "com.pandaismyname1.ultraterraforged:ultraterraforged-fabric:1.0.4+1.20.1"
+    modImplementation "com.pandaismyname1.ultraterraforged:ultraterraforged-fabric:1.0.5+1.20.1"
 }
 ```
 
