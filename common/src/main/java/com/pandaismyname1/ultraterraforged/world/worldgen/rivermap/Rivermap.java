@@ -49,6 +49,12 @@ public class Rivermap implements ExpiringEntry {
     	synchronized (this) {
     		if (!this.levelled) {
     			RiverRoutes.route(this.networks, this.riverWarp, heightmap, this.winding);
+    			if (this.winding) {
+    				// a river moved out of its network's bounds would be cut off there
+    				for (int i = 0; i < this.networks.length; i++) {
+    					this.networks[i] = this.networks[i].widen(RiverRoutes.reach(this.networks[i]));
+    				}
+    			}
     			if (this.raisedWater) {
     				WaterLevels.level(this.networks, this.gorgeDepth, heightmap, this.riverWarp, this.lakeWarp);
     			}
