@@ -1,4 +1,5 @@
 ### New in 1.0.6
+* First release for Minecraft 26.4.1, on Fabric and NeoForge (NeoForge itself is still in beta there). Terrain is the same as on 26.3 with the same seed and settings; the new Ice Caves generate too.
 * Buttes and other cliffs are solid again instead of riddled with holes (#24): rock shelters, the overhangs worn into the foot of cliffs, were cut into every step of a cliff's face, all the way up. They keep to the foot.
 * No more lakes in the sea (#22), where their islands rose from the sea floor as tall pillars.
 * The sides of river valleys slope down along the river (#26): every small waterfall was a cliff running all the way up the valley beside it.

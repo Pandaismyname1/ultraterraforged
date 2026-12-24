@@ -7,8 +7,9 @@ UltraTerraForged is a continuation of [ReTerraForged](https://github.com/racoonm
 continued [TerraForged](https://github.com/TerraForged/TerraForged). It only shapes the world: it adds no biomes, and
 works alongside the mods that do.
 
-- Minecraft 26.3, on Fabric (with Fabric API) and NeoForge 26.3 (beta), with Java 25. Each Minecraft version has its
-  own branch: see [`26.2`](https://github.com/Pandaismyname1/ultraterraforged/tree/26.2),
+- Minecraft 26.4.1, on Fabric (with Fabric API) and NeoForge 26.4.1 (beta), with Java 25. Each Minecraft version has its
+  own branch: see [`26.3`](https://github.com/Pandaismyname1/ultraterraforged/tree/26.3),
+  [`26.2`](https://github.com/Pandaismyname1/ultraterraforged/tree/26.2),
   [`26.1`](https://github.com/Pandaismyname1/ultraterraforged/tree/26.1) (26.1 to 26.1.2),
   [`1.21.1`](https://github.com/Pandaismyname1/ultraterraforged/tree/1.21.1) and
   [`1.20.1`](https://github.com/Pandaismyname1/ultraterraforged/tree/1.20.1) (Fabric, Forge and NeoForge 47.1).
@@ -174,7 +175,7 @@ Other mods that read UltraTerraForged's terrain, such as far terrain renderers, 
 
 Builds are published to the `maven` branch of this repository on every release: `ultraterraforged-fabric` and
 `ultraterraforged-neoforge` (`ultraterraforged-forge` for 1.20.1), each with a `sources` classifier, under the group
-`com.pandaismyname1.ultraterraforged`. Versions look like `1.0.6+26.3`.
+`com.pandaismyname1.ultraterraforged`. Versions look like `1.0.6+26.4.1`.
 
 ```groovy
 repositories {
@@ -190,7 +191,7 @@ repositories {
 }
 
 dependencies {
-    implementation "com.pandaismyname1.ultraterraforged:ultraterraforged-fabric:1.0.6+26.3"
+    implementation "com.pandaismyname1.ultraterraforged:ultraterraforged-fabric:1.0.6+26.4.1"
 }
 ```
 
