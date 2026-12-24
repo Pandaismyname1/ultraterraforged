@@ -23,7 +23,7 @@ public record Network(RiverPopulator riverCarver, LakePopulator[] lakes, Wetland
 
     /**
      * Carves the land as {@link #carve} does, for working out where the water lies (WaterLevels): by the lakes and by
-     * the rivers whose water is levelled, but not the given one, and not by the wetlands.
+     * the rivers and wetlands whose water is levelled, but not the given river and its wetlands, which take its level.
      */
     public void carveLand(Cell cell, float x, float z, float nx, float nz, RiverPopulator except) {
         this.carve(cell, x, z, nx, nz, true, except);
@@ -54,6 +54,10 @@ public record Network(RiverPopulator riverCarver, LakePopulator[] lakes, Wetland
         }
         if (!land) {
             this.carveWetlands(cell, x, z, nx, nz);
+        } else if (this.riverCarver != except) {
+            for (WetlandPopulator wetland : this.wetlands) {
+                wetland.applyLand(cell, x + nx, z + nz, x, z);
+            }
         }
         this.carveLakes(cell, x, z, nx, nz);
         for (Network network : this.children) {
@@ -61,6 +65,11 @@ public record Network(RiverPopulator riverCarver, LakePopulator[] lakes, Wetland
         }
     }
     
+    // the same network, reaching this much further than its rivers' straight lines, for rivers moved off them
+    public Network widen(float reach) {
+        return new Network(this.riverCarver, this.lakes, this.wetlands, this.children, new Boundsf(this.bounds.minX() - reach, this.bounds.minY() - reach, this.bounds.maxX() + reach, this.bounds.maxY() + reach));
+    }
+
     public boolean overlaps(River river, float extend) {
         return overlaps(river, this.riverCarver, extend) || overlaps(river, this.children, extend);
     }
