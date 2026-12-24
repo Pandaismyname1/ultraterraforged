@@ -166,11 +166,14 @@ presets. Dedicated servers seed `config/ultraterraforged/server-preset.json` fro
 - Streams Reflowing gives UltraTerraForged's rivers currents that run the way they flow (after Mikaaah's
   UltraTerraForged-Streams-Currents).
 
+Other mods that read UltraTerraForged's terrain, such as far terrain renderers, find what to call in
+[docs/integration.md](docs/integration.md).
+
 ## Maven
 
 Builds are published to the `maven` branch of this repository on every release: `ultraterraforged-fabric` and
 `ultraterraforged-neoforge` (`ultraterraforged-forge` for 1.20.1), each with a `sources` classifier, under the group
-`com.pandaismyname1.ultraterraforged`. Versions look like `1.0.4+26.2`.
+`com.pandaismyname1.ultraterraforged`. Versions look like `1.0.5+26.2`.
 
 ```groovy
 repositories {
@@ -186,7 +189,7 @@ repositories {
 }
 
 dependencies {
-    implementation "com.pandaismyname1.ultraterraforged:ultraterraforged-fabric:1.0.4+26.2"
+    implementation "com.pandaismyname1.ultraterraforged:ultraterraforged-fabric:1.0.5+26.2"
 }
 ```
 

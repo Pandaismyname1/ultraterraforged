@@ -1,3 +1,13 @@
+### New in 1.0.5
+* Buttes and other cliffs are solid again instead of riddled with holes (#24): rock shelters, the overhangs worn into the foot of cliffs, were cut into every step of a cliff's face, all the way up. They keep to the foot.
+* No more lakes in the sea (#22), where their islands rose from the sea floor as tall pillars.
+* The sides of river valleys slope down along the river (#26): every small waterfall was a cliff running all the way up the valley beside it.
+* Rivers and wetlands agree on where the water lies (#23): a river could stand high above the wetland around it, held in by thin walls.
+* No more rows of spikes along the rims of canyons (#25): erosion wore the ground down right beside their walls, but not the walls.
+* Rivers go further around high ground instead of climbing over it (#5): up to 768 blocks, twice as far as before. In a test area they climb 45% less.
+* For other mods: `WorldLookup.getHeightmap()` is back, and docs/integration.md lists how to read UltraTerraForged's terrain (#15).
+* Terrain changes in newly generated chunks, rivers above all, so existing worlds can show a seam where new chunks meet old ones.
+
 ### New in 1.0.4
 * Trees and other features placed by UltraTerraForged's rules no longer crash the server in a dimension that has the overworld's biomes but not UltraTerraForged's terrain, like Lost Cities' or a datapack's (#14).
 * A mod's ore no longer forms rock layers across the whole world (#18, Hazen 'n Stuff's zenalite): blocks tagged as ores, or named or built like one, are left out of the stone a world's rock layers are picked from. Rock layers change in newly generated chunks only when a mod's ore was among them.
