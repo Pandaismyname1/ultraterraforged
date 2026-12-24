@@ -11,7 +11,7 @@ import com.pandaismyname1.ultraterraforged.world.worldgen.util.PosUtil;
 
 /**
  * Lets rivers follow the land. Rivers are laid out as straight lines, which cross hills and ridges as readily as
- * valleys; this moves each river sideways along its length, up to a few hundred blocks, onto the lowest ground it can
+ * valleys; this moves each river sideways along its length, up to several hundred blocks, onto the lowest ground it can
  * reach, going around rises rather than over them, so it seldom has to climb or cut a gorge. The way is found by
  * dynamic programming over the ground on either side of the line, measured every few dozen blocks.
  *
@@ -24,9 +24,9 @@ public final class RiverRoutes {
 	// and at sideways offsets this far apart
 	private static final float STEP = 16.0F;
 	// up to this many either side
-	private static final int MAX_STEPS = 24;
+	private static final int MAX_STEPS = 48;
 	// a river may wander sideways no more than this share of its length
-	private static final float MAX_WANDER = 0.12F;
+	private static final float MAX_WANDER = 0.2F;
 	// and turn no more sharply than this many steps per sample
 	private static final int MAX_TURN = 2;
 	// the costs of the way, per sample, in blocks of height
@@ -50,6 +50,22 @@ public final class RiverRoutes {
 	}
 
 	private RiverRoutes() {
+	}
+
+	/**
+	 * How far the rivers of a network can lie from the straight lines they are laid out on: a fork moves with its parent,
+	 * and on its own.
+	 */
+	public static float reach(Network network) {
+		float forks = 0.0F;
+		for (Network child : network.children()) {
+			forks = Math.max(forks, reach(child));
+		}
+		return steps(network.riverCarver().river) * STEP + forks;
+	}
+
+	private static int steps(River river) {
+		return Math.min(MAX_STEPS, (int) (river.length * MAX_WANDER / STEP));
 	}
 
 	/**
@@ -85,7 +101,7 @@ public final class RiverRoutes {
 	private static float[] findRoute(RiverPopulator carver, Frame frame, Heightmap heightmap, boolean fixedMouth) {
 		River river = carver.river;
 		int samples = Math.max(2, (int) Math.ceil(river.length / SPACING) + 1);
-		int steps = Math.min(MAX_STEPS, (int) (river.length * MAX_WANDER / STEP));
+		int steps = steps(river);
 		if (steps < 1) {
 			return null;
 		}

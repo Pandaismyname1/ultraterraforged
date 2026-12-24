@@ -328,6 +328,32 @@ public class CavesTest {
 		assertTrue(air > 200, "only " + air + " blocks of air");
 	}
 
+	// Issue #24: every step of a cliff's face was taken for its foot, so shelters riddled cliffs with holes all the way up.
+	@Test
+	void rockSheltersKeepToTheFootOfCliffs() {
+		// a butte with sheer walls 50 blocks high
+		CaveWorld world = new CaveWorld(GeneratorContext.makeCached(BuiltinPresetRenderTest.presets().get("default").get(), 1111, 3, 6, false));
+		world.carve(3088, 368, 3231, 511, new RockShelters(SEED, 1.0F));
+		int air = 0;
+		int high = 0;
+		for (long key : world.carvedPositions()) {
+			BlockPos pos = BlockPos.of(key);
+			int lowest = Integer.MAX_VALUE;
+			for (int step = 1; step <= 6; step++) {
+				lowest = Math.min(lowest, Math.min(world.ground(pos.getX() + step, pos.getZ()), world.ground(pos.getX() - step, pos.getZ())));
+				lowest = Math.min(lowest, Math.min(world.ground(pos.getX(), pos.getZ() + step), world.ground(pos.getX(), pos.getZ() - step)));
+			}
+			air++;
+			// a shelter is up to 6 blocks high, and its foot may slope down a little further
+			if (pos.getY() > lowest + 14) {
+				high++;
+			}
+		}
+		System.out.printf("rock shelters: %d of %d blocks of air high up a cliff%n", high, air);
+		assertTrue(air > 200, "only " + air + " blocks of air");
+		assertTrue(high < air / 50, high + " of " + air + " blocks of air are high up a cliff");
+	}
+
 	@Test
 	void waterIsNotLeftHanging() {
 		CaveWorld world = world("default");
