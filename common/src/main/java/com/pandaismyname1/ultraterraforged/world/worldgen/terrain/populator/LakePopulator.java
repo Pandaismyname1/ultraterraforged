@@ -119,6 +119,11 @@ public class LakePopulator {
         }
         float level = this.water + this.shift;
         boolean raised = this.shift > this.unit;
+        // the sea is no place for a lake, though the lakes' warp can move one there: marked as a lake, it got lake islands,
+        // rising from the sea floor as pillars (#22). (Rivers and other lakes may have cut below the sea's level before)
+        if (!raised && cell.height < this.water && !cell.terrain.isRiver() && !cell.terrain.isLake() && !cell.terrain.isWetland()) {
+        	return;
+        }
         cell.riverBank = Math.min(cell.riverBank, (float) Math.sqrt(distance2 / this.lakeDistance2));
         float bankHeight = this.bankHeight(cell.height);
         if (distance2 <= this.lakeDistance2) {
