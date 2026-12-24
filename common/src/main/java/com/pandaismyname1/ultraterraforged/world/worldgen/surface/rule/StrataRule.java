@@ -27,7 +27,6 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
@@ -77,11 +76,9 @@ public record StrataRule(Identifier cacheId, Holder<Noise> selector, Holder<Nois
 			throw new IllegalStateException("Strata need UltraTerraForged's random state");
 		}
 		UTFSurfaceSystem surfaceSystem = UTFMaterialContext.surfaceSystem(ctx);
-		// the chunk's build limits; the generator's when there's no chunk
-		ChunkAccess chunk = UTFMaterialContext.chunk();
-		int bottom = chunk != null ? chunk.getMinY() : ctx.resolveAnchorY(VerticalAnchor.bottom());
-		// getMaxY() is the top block, one below what getMaxBuildHeight() was
-		int top = chunk != null ? chunk.getMaxY() : ctx.resolveAnchorY(VerticalAnchor.top());
+		// the generator's limits, which are the world's too: the preset sets both
+		int bottom = ctx.resolveAnchorY(VerticalAnchor.bottom());
+		int top = ctx.resolveAnchorY(VerticalAnchor.top());
 		int height = top + 1 - bottom + MARGIN * 2;
 		List<StrataStack> stacks = surfaceSystem.getOrCreateStrata(this.cacheId, (random) -> this.generate(random, height));
 		// the noises are seeded by the world, so every world has its own regions and folds

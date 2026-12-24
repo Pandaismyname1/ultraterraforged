@@ -52,10 +52,10 @@ dependencies {
     // Modrinth version ids (the version numbers are shared between loaders). -Putf.perfMods=false leaves them out, to
     // measure or debug UltraTerraForged on its own. See docs/porting/performance-mods.md.
     if (project.findProperty("utf.perfMods") != "false") {
-        // C2ME 0.4.2-alpha.0.88: its modules are nested jars. No C2ME OpenCL or Voxy for 26.3 yet.
-        devModsFolder "maven.modrinth:c2me-fabric:sSoXjAqP"
-        localRuntime "maven.modrinth:lithium:xS0Q8LSi"          // Lithium 0.26.2
-        localRuntime "maven.modrinth:sodium:v4PSXean"           // Sodium 0.9.3-alpha.1
+        // C2ME 0.4.2-alpha.0.175: its modules are nested jars. No C2ME OpenCL or Voxy for 26.4.1 yet.
+        devModsFolder "maven.modrinth:c2me-fabric:vzQuYLE3"
+        localRuntime "maven.modrinth:lithium:8yeb3Imo"          // Lithium 0.27.1
+        localRuntime "maven.modrinth:sodium:Q5eO2uNw"           // Sodium 0.9.4
     }
     // Streams Reflowing 2.15.2, to see UltraTerraForged's river currents in a dev run: -Putf.streams=true
     if (project.findProperty("utf.streams") == "true") {

@@ -1,10 +1,10 @@
 package com.pandaismyname1.ultraterraforged.mixin;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Predicate;
+import java.util.function.BiConsumer;
 
-import org.apache.commons.lang3.mutable.MutableObject;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,12 +21,10 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -36,18 +34,15 @@ import net.minecraft.world.level.levelgen.SpawnTargetPoint;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
-import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 import com.pandaismyname1.ultraterraforged.data.preset.settings.Preset;
 import com.pandaismyname1.ultraterraforged.data.preset.settings.WorldSettings;
 import com.pandaismyname1.ultraterraforged.world.worldgen.GeneratorContext;
 import com.pandaismyname1.ultraterraforged.world.worldgen.UTFRandomState;
-import com.pandaismyname1.ultraterraforged.world.worldgen.VolumeAquifer;
 import com.pandaismyname1.ultraterraforged.world.worldgen.WorldGenFlags;
 import com.pandaismyname1.ultraterraforged.world.worldgen.biome.spawn.SpawnFinder;
 import com.pandaismyname1.ultraterraforged.world.worldgen.cell.Cell;
 import com.pandaismyname1.ultraterraforged.world.worldgen.noise.NoiseUtil;
 import com.pandaismyname1.ultraterraforged.world.worldgen.rivermap.RaisedWater;
-import com.pandaismyname1.ultraterraforged.world.worldgen.rivermap.RaisedWaterGuard;
 
 @Mixin(value = NoiseBasedChunkGenerator.class, priority = 9001 /* we need this so we don't break noisium */)
 class MixinNoiseBasedChunkGenerator {
@@ -56,59 +51,46 @@ class MixinNoiseBasedChunkGenerator {
 	@Final
     private Holder<NoiseGeneratorSettings> settings;
 
-	// since 26.3 the surface is built in the terrain step, right after the noise fills the chunk; carvers follow it
-	@Inject(at = @At("HEAD"), method = "buildSurface", require = 1)
-    private void buildSurface$HEAD(ChunkAccess chunkAccess, NoiseChunk noiseChunk, RandomState randomState, BiomeManager biomeManager, Set<Holder<Biome>> possibleBiomes, MaterialRule materialRule, CallbackInfo callback) {
+	// caves shaped by the land, carved into the finished surface; since 26.4 the noise, the surface and the carvers are
+	// one pass over the columns, so the caves follow the carvers
+	@Inject(
+		at = @At(
+			value = "INVOKE",
+			target = "Lnet/minecraft/world/level/levelgen/ChunkTerrainBuilder;fillChunk(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/NoiseChunk;Lnet/minecraft/world/level/chunk/CarvingMask;)V",
+			shift = At.Shift.AFTER
+		),
+		method = "buildTerrain(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/server/level/WorldGenRegion;Ljava/util/Set;Lnet/minecraft/world/level/levelgen/NoiseSettings;)Lnet/minecraft/world/level/chunk/ChunkAccess;",
+		require = 1
+	)
+	private void ultraterraforged$carveCaves(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager, @Nullable WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes, NoiseSettings noiseSettings, CallbackInfoReturnable<ChunkAccess> callback) {
 		GeneratorContext generatorContext;
 		if((Object) randomState instanceof UTFRandomState utfRandomState && (generatorContext = utfRandomState.generatorContext()) != null) {
-			// the water of rivers and lakes above the sea, so the surface is built under it
-			RaisedWater.fill(chunkAccess, generatorContext);
-		}
-    }
-
-	@Inject(at = @At("TAIL"), method = "buildSurface", require = 1)
-    private void buildSurface$TAIL(ChunkAccess chunkAccess, NoiseChunk noiseChunk, RandomState randomState, BiomeManager biomeManager, Set<Holder<Biome>> possibleBiomes, MaterialRule materialRule, CallbackInfo callback) {
-		GeneratorContext generatorContext;
-		if((Object) randomState instanceof UTFRandomState utfRandomState && (generatorContext = utfRandomState.generatorContext()) != null) {
-			// caves shaped by the land, carved into the finished surface
-			generatorContext.caveFeatures.carve(chunkAccess);
-		}
-    }
-
-	// carvers don't cut into the water of rivers and lakes above the sea (RaisedWaterGuard)
-	@Inject(at = @At("HEAD"), method = "generateCarvers", require = 1)
-	private void generateCarvers$HEAD(ChunkAccess chunkAccess, Blender blender, NoiseChunk noiseChunk, RandomState randomState, BiomeManager biomeManager, @Nullable WorldGenRegion carverBiomeRegion, MaterialRule materialRule, CallbackInfo callback) {
-		GeneratorContext generatorContext;
-		if((Object) randomState instanceof UTFRandomState utfRandomState && (generatorContext = utfRandomState.generatorContext()) != null && noiseChunk.aquifer() instanceof VolumeAquifer aquifer) {
-			aquifer.setGuard(new RaisedWaterGuard(chunkAccess, generatorContext));
+			// the caves look for the ground; vanilla works its heightmaps out later, over these
+			Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG));
+			generatorContext.caveFeatures.carve(chunk);
 		}
 	}
 
-	@Inject(at = @At("RETURN"), method = "generateCarvers", require = 1)
-	private void generateCarvers$RETURN(ChunkAccess chunkAccess, Blender blender, NoiseChunk noiseChunk, RandomState randomState, BiomeManager biomeManager, @Nullable WorldGenRegion carverBiomeRegion, MaterialRule materialRule, CallbackInfo callback) {
-		if(noiseChunk.aquifer() instanceof VolumeAquifer aquifer) {
-			aquifer.setGuard(null);
-		}
-	}
-
-	// noise is only filled in up to the highest ground of the chunk, and air above it
+	// noise is only filled in up to the highest ground of the chunk, or its highest water, and air above it
 	@Redirect(
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;chunkVolume(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/NoiseSettings;)Lnet/minecraft/world/level/levelgen/densityfunction/DensityVolume;"
 		),
-		method = "createNoiseChunk",
+		method = "buildTerrain(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/server/level/WorldGenRegion;Ljava/util/Set;Lnet/minecraft/world/level/levelgen/NoiseSettings;)Lnet/minecraft/world/level/chunk/ChunkAccess;",
 		require = 1
 	)
-    private DensityVolume chunkVolume(ChunkAccess chunk, NoiseSettings noiseSettings, ChunkAccess chunk2, StructureManager structureManager, Blender blender, RandomState randomState) {
+	private DensityVolume chunkVolume(ChunkAccess chunk, NoiseSettings noiseSettings, ChunkAccess chunk2, Blender blender, RandomState randomState) {
 		ChunkPos chunkPos = chunk.getPos();
 		int height = noiseSettings.height();
 		GeneratorContext generatorContext;
 		if((Object) randomState instanceof UTFRandomState utfRandomState && (generatorContext = utfRandomState.generatorContext()) != null) {
-			height = Math.min(height, generatorContext.lookup.getGenerationHeight(chunkPos.x(), chunkPos.z(), this.settings.value(), true));
+			int ground = generatorContext.lookup.getGenerationHeight(chunkPos.x(), chunkPos.z(), this.settings.value(), true);
+			int water = RaisedWater.highest(generatorContext, chunkPos);
+			height = Math.min(height, water > noiseSettings.minY() ? Math.max(ground, water - noiseSettings.minY() + 1) : ground);
 		}
 		return new DensityVolume(16, height, 16, chunkPos.getMinBlockX(), noiseSettings.minY(), chunkPos.getMinBlockZ());
-    }
+	}
 
 	@Redirect(
 		at = @At(
@@ -116,9 +98,9 @@ class MixinNoiseBasedChunkGenerator {
 			target = "Lnet/minecraft/world/level/levelgen/NoiseSettings;height()I"
 		),
 		require = 2,
-		method = "iterateNoiseColumn"
+		method = "getBaseColumn"
 	)
-    private int iterateNoiseColumn(NoiseSettings settings, LevelHeightAccessor levelHeightAccessor, RandomState randomState, int blockX, int blockZ, @Nullable MutableObject<NoiseColumn> mutableObject, @Nullable Predicate<BlockState> predicate) {
+	private int getBaseColumn(NoiseSettings settings, int blockX, int blockZ, LevelHeightAccessor levelHeightAccessor, RandomState randomState) {
 		GeneratorContext generatorContext;
 		if((Object) randomState instanceof UTFRandomState utfRandomState && (generatorContext = utfRandomState.generatorContext()) != null) {
 			if(generatorContext.lookup.approximate()) {
@@ -126,10 +108,10 @@ class MixinNoiseBasedChunkGenerator {
 				return settings.height();
 			}
 			return Math.min(settings.height(), generatorContext.lookup.getGenerationHeight(SectionPos.blockToSectionCoord(blockX), SectionPos.blockToSectionCoord(blockZ), this.settings.value(), true));
-    	} else {
-    		return settings.height();
-    	}
-    }
+		} else {
+			return settings.height();
+		}
+	}
 
 	// the spawn is searched for around the spawn type's center (the middle of a continent) instead of the world origin
 	@Inject(at = @At("HEAD"), method = "getOrigin", cancellable = true)
@@ -149,7 +131,7 @@ class MixinNoiseBasedChunkGenerator {
 		at = @At("TAIL"),
 		method = "addDebugScreenInfo"
 	)
-    private void addDebugScreenInfo(List<String> list, RandomState randomState, BlockPos blockPos, SamplerContext samplerContext, CallbackInfo callback) {
+    private void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState randomState, BlockPos blockPos, SamplerContext samplerContext, CallbackInfo callback) {
 		@Nullable
 		GeneratorContext generatorContext;
 		if((Object) randomState instanceof UTFRandomState utfRandomState && (generatorContext = utfRandomState.generatorContext()) != null) {
@@ -159,19 +141,17 @@ class MixinNoiseBasedChunkGenerator {
 			WorldSettings worldSettings = generatorContext.preset.world();
 			WorldSettings.ControlPoints controlPoints = worldSettings.controlPoints;
 
-			list.add("");
-			list.add("Terrain Type: " + cell.terrain.getName());
-			list.add("Terrain Region: " + cell.terrainRegionEdge);
-			list.add("Terrain Mask: " + cell.terrainMask);
-			list.add("Continent Edge: " + cell.continentEdge);
-			list.add("Ground Variance: " + NoiseUtil.map(cell.continentNoise, controlPoints.coast, controlPoints.farInland));
-			list.add("River Distance: " + cell.riverDistance);
-			list.add("Mountain Chain: " + cell.mountainChainAlpha);
-			list.add("Biome Type: " + cell.biomeType.name());
-			list.add("Macro Biome: " + cell.macroBiomeId);
-			list.add("Temperature: " + cell.regionTemperature);
-			list.add("Moisture: " + cell.regionMoisture);
-			list.add("");
+			addFact.accept("Terrain Type", String.valueOf(cell.terrain.getName()));
+			addFact.accept("Terrain Region", String.valueOf(cell.terrainRegionEdge));
+			addFact.accept("Terrain Mask", String.valueOf(cell.terrainMask));
+			addFact.accept("Continent Edge", String.valueOf(cell.continentEdge));
+			addFact.accept("Ground Variance", String.valueOf(NoiseUtil.map(cell.continentNoise, controlPoints.coast, controlPoints.farInland)));
+			addFact.accept("River Distance", String.valueOf(cell.riverDistance));
+			addFact.accept("Mountain Chain", String.valueOf(cell.mountainChainAlpha));
+			addFact.accept("Biome Type", String.valueOf(cell.biomeType.name()));
+			addFact.accept("Macro Biome", String.valueOf(cell.macroBiomeId));
+			addFact.accept("Temperature", String.valueOf(cell.regionTemperature));
+			addFact.accept("Moisture", String.valueOf(cell.regionMoisture));
     	}
     }
 }

@@ -8,6 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
@@ -24,6 +25,11 @@ public record ReplacesModifier(ResourceKey<PlacedFeature> feature) implements Pl
 	@Override
 	public void modify(PlacementContext ctx, RandomSource random, BlockPos pos, Consumer<BlockPos> output) {
 		output.accept(pos);
+	}
+
+	@Override
+	public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain) {
+		return inputDomain;
 	}
 
 	@Override

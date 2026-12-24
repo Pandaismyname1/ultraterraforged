@@ -23,7 +23,7 @@ public class UTFNeoForge {
 
     // translations and pack metadata are client resources
     private static void gatherData(GatherDataEvent.Client event) {
-    	event.createProvider(UTFLanguageProvider.EnglishUS::new);
-    	event.createProvider((output) -> PackMetadataGenerator.forFeaturePack(output, Component.translatable(UTFTranslationKeys.METADATA_DESCRIPTION)));
+    	event.addProvider(UTFLanguageProvider.EnglishUS::new);
+    	event.addProvider((output) -> PackMetadataGenerator.forFeaturePack(output, Component.translatable(UTFTranslationKeys.METADATA_DESCRIPTION)));
     }
 }

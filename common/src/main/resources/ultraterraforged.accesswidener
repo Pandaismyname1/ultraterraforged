@@ -11,7 +11,6 @@ accessible field net/minecraft/data/DataGenerator vanillaPackOutput Lnet/minecra
 accessible method net/minecraft/data/DataGenerator$PackGenerator <init> (Lnet/minecraft/data/DataGenerator;ZLjava/lang/String;Lnet/minecraft/data/PackOutput;)V
 accessible field net/minecraft/world/level/StructureManager level Lnet/minecraft/world/level/LevelAccessor;
 accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen tabNavigationBar Lnet/minecraft/client/gui/components/tabs/MenuTabBar;
-accessible method net/minecraft/commands/synchronization/ArgumentTypeInfos register (Lnet/minecraft/core/Registry;Ljava/lang/String;Ljava/lang/Class;Lnet/minecraft/commands/synchronization/ArgumentTypeInfo;)Lnet/minecraft/commands/synchronization/ArgumentTypeInfo;
 accessible method net/minecraft/world/level/levelgen/structure/placement/AbstractSpreadingStructurePlacement frequency ()F
 accessible method net/minecraft/world/level/levelgen/structure/placement/AbstractSpreadingStructurePlacement salt ()I
 accessible method net/minecraft/world/level/levelgen/structure/placement/AbstractSpreadingStructurePlacement frequencyReductionMethod ()Lnet/minecraft/world/level/levelgen/structure/placement/AbstractSpreadingStructurePlacement$FrequencyReductionMethod;

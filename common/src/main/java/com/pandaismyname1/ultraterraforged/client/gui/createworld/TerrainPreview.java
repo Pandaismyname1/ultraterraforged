@@ -14,12 +14,13 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -53,7 +54,7 @@ public class TerrainPreview extends AbstractWidget {
 	private static final AtomicInteger GENERATION = new AtomicInteger();
 	private static final Identifier TEXTURE_ID = UTFCommon.location("preview/terrain");
 	@Nullable
-	private static DynamicTexture texture;
+	private static TextureResources texture;
 
 	private final PreviewSource state;
 	private RenderMode mode = RenderMode.BIOME_TYPE;
@@ -153,30 +154,36 @@ public class TerrainPreview extends AbstractWidget {
 	}
 
 	private static void upload(int[] pixels) {
-		if (texture == null) {
-			texture = new DynamicTexture(TEXTURE_ID::toString, new NativeImage(RESOLUTION, RESOLUTION, false));
-			Minecraft.getInstance().getTextureManager().register(TEXTURE_ID, texture);
-		}
-		NativeImage image = texture.getPixels();
-		for (int z = 0; z < RESOLUTION; z++) {
-			for (int x = 0; x < RESOLUTION; x++) {
-				// RenderMode colours are ARGB, like NativeImage
-				image.setPixel(x, z, pixels[z * RESOLUTION + x]);
+		// a new texture each time: since 26.4 one is made from its image, and the texture manager doesn't close the old one
+		try (NativeImage image = new NativeImage(RESOLUTION, RESOLUTION, false)) {
+			for (int z = 0; z < RESOLUTION; z++) {
+				for (int x = 0; x < RESOLUTION; x++) {
+					// RenderMode colours are ARGB, like NativeImage
+					image.setPixel(x, z, pixels[z * RESOLUTION + x]);
+				}
+			}
+			TextureResources old = texture;
+			texture = TextureResources.from2dImage(TEXTURE_ID::toString, image);
+			Minecraft.getInstance().getTextureManager().registerProvider(TEXTURE_ID, new ExternalTextureProvider(texture));
+			if (old != null) {
+				old.close();
 			}
 		}
-		texture.upload();
 	}
 
 	// frees the texture once the Create World screen is gone; a preview that's shown again uploads its last image
 	public static void releaseTexture() {
 		if (texture != null) {
 			Minecraft.getInstance().getTextureManager().release(TEXTURE_ID);
+			texture.close();
 			texture = null;
 		}
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		if (this.state.revision() != this.renderedRevision || this.state.seed() != this.renderedSeed) {
 			this.refresh();
 		}
@@ -187,7 +194,7 @@ public class TerrainPreview extends AbstractWidget {
 		int y = this.getY();
 		graphics.fill(x - 1, y - 1, x + this.width + 1, y + this.height + 1, 0xFF000000);
 		if (this.rendered != null) {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE_ID, x, y, 0, 0, this.width, this.height, this.width, this.height);
+			graphics.blit(GuiPipeline.TEXTURED, TEXTURE_ID, x, y, 0, 0, this.width, this.height, this.width, this.height);
 		} else {
 			graphics.fill(x, y, x + this.width, y + this.height, 0xFF202020);
 		}
@@ -209,8 +216,8 @@ public class TerrainPreview extends AbstractWidget {
 
 	private void renderReadout(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
 		Rendered rendered = this.rendered;
-		int pixelX = Mth.clamp((int) ((mouseX - this.getX()) * (float) RESOLUTION / this.width), 0, RESOLUTION - 1);
-		int pixelZ = Mth.clamp((int) ((mouseY - this.getY()) * (float) RESOLUTION / this.height), 0, RESOLUTION - 1);
+		int pixelX = Math.clamp((int) ((mouseX - this.getX()) * (float) RESOLUTION / this.width), 0, RESOLUTION - 1);
+		int pixelZ = Math.clamp((int) ((mouseY - this.getY()) * (float) RESOLUTION / this.height), 0, RESOLUTION - 1);
 		Cell cell = rendered.tile().lookup(pixelX, pixelZ);
 		int blockX = Mth.floor(rendered.centerX() + (pixelX - RESOLUTION / 2.0F) * rendered.zoom());
 		int blockZ = Mth.floor(rendered.centerZ() + (pixelZ - RESOLUTION / 2.0F) * rendered.zoom());
@@ -226,7 +233,7 @@ public class TerrainPreview extends AbstractWidget {
 		if (!this.isMouseOver(mouseX, mouseY)) {
 			return false;
 		}
-		this.zoom = Mth.clamp(this.zoom * (delta > 0 ? 0.8F : 1.25F), MIN_ZOOM, MAX_ZOOM);
+		this.zoom = Math.clamp(this.zoom * (delta > 0 ? 0.8F : 1.25F), MIN_ZOOM, MAX_ZOOM);
 		this.refresh();
 		return true;
 	}

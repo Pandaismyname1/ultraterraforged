@@ -38,11 +38,11 @@ public class WidgetList<T extends AbstractWidget> extends ContainerObjectSelecti
     
     // entries of a container list aren't selectable, so the outline is drawn here
     @Override
-    protected void extractItem(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks, Entry<T> entry) {
+    protected void extractItem(GuiGraphicsExtractor graphics, Entry<T> entry) {
         if (this.renderSelected && Objects.equals(this.getSelected(), entry)) {
             this.extractSelection(graphics, entry, this.isFocused() ? 0xFFFFFFFF : 0xFF808080);
         }
-        super.extractItem(graphics, mouseX, mouseY, partialTicks, entry);
+        super.extractItem(graphics, entry);
     }
 
     @Override
@@ -72,7 +72,7 @@ public class WidgetList<T extends AbstractWidget> extends ContainerObjectSelecti
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTicks) {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
             // the same area 1.21.1 passed to render
             int left = this.getContentX();
             int top = this.getContentY();
@@ -82,10 +82,10 @@ public class WidgetList<T extends AbstractWidget> extends ContainerObjectSelecti
             int padding = (width - optionWidth) / 2;
             widget.setX(left + padding);
             widget.setY(top);
-            widget.visible = true;
+            widget.setVisible(true);
             widget.setWidth(optionWidth);
             widget.height = height - 1;
-            widget.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+            widget.extractRenderState(graphics);
         }
 
 		@Override

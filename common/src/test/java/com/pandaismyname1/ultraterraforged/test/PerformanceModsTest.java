@@ -43,7 +43,7 @@ public class PerformanceModsTest {
 	@Test
 	void onlyModsWithABuildCount() {
 		Report fabric = fabric();
-		// no Noisium, AllTheLeaks, ModernFix or C2ME OpenCL for 26.3
+		// no Noisium, AllTheLeaks, ModernFix or C2ME OpenCL for 26.4.1
 		assertEquals(3, fabric.available());
 		assertEquals(PerformanceMods.MODS.size(), fabric.statuses().size());
 		assertTrue(!status(fabric, "noisium").isAvailable());
@@ -55,7 +55,7 @@ public class PerformanceModsTest {
 
 	@Test
 	void optionalModsWithoutABuildDontCount() {
-		// no C2ME OpenCL for 26.3: listed, greyed out, and not asked for
+		// no C2ME OpenCL for 26.4.1: listed, greyed out, and not asked for
 		assertNull(status(fabric(), "c2meOpenCl").recommended());
 		assertNull(status(neoforge(), "c2meOpenCl").recommended());
 		assertEquals(Light.GREEN, fabric("c2me", "lithium", "sodium").light());

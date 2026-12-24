@@ -8,6 +8,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -56,8 +57,8 @@ public class FastPoissonModifier implements PlacementModifier {
 	
 	@Override
 	public void modify(PlacementContext ctx, RandomSource random, BlockPos pos, Consumer<BlockPos> output) {
-		WorldGenLevel level = ctx.getLevel();
-		ChunkAccess chunk = ctx.getLevel().getChunk(pos);
+		WorldGenLevel level = ctx.level();
+		ChunkAccess chunk = ctx.level().getChunk(pos);
 		long levelSeed = level.getSeed();
 		int seed = (int) levelSeed + 234523;
 		ChunkPos chunkPos = chunk.getPos();
@@ -70,6 +71,12 @@ public class FastPoissonModifier implements PlacementModifier {
         	out.accept(new BlockPos(x, 0, z));
         });
     }
+
+	// anywhere in the chunk, whatever the position it starts from in it
+	@Override
+	public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain) {
+		return new InclusiveRange<>(Math.min(0, inputDomain.minInclusive()), Math.max(15, inputDomain.maxInclusive()));
+	}
 
 	@Override
 	public MapCodec<FastPoissonModifier> codec() {

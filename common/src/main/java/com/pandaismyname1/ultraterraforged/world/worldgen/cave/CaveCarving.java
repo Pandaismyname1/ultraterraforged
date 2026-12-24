@@ -3,7 +3,6 @@ package com.pandaismyname1.ultraterraforged.world.worldgen.cave;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -224,7 +223,7 @@ public final class CaveCarving {
 	}
 
 	private boolean isCaveBiome(int x, int y, int z) {
-		return this.keepOutOfCaveBiomes && AlexsCavesCompat.isCaveBiome(this.chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)));
+		return this.keepOutOfCaveBiomes && AlexsCavesCompat.isCaveBiome(this.chunk.getBiome(x, y, z));
 	}
 
 	// whether a block is in this chunk

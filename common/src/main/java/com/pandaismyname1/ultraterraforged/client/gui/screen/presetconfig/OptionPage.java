@@ -22,7 +22,6 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import com.pandaismyname1.ultraterraforged.UTFCommon;
@@ -92,7 +91,7 @@ public class OptionPage implements LinkedPageScreen.Page {
 	public void init() {
 		PresetConfigScreen screen = this.session.screen;
 		int bottom = screen.height - 30;
-		int rightWidth = Mth.clamp((int) ((screen.width - MARGIN * 3) * 0.36F), 100, 240);
+		int rightWidth = Math.clamp((int) ((screen.width - MARGIN * 3) * 0.36F), 100, 240);
 		int leftWidth = screen.width - MARGIN * 3 - rightWidth;
 		int rightX = screen.width - MARGIN - rightWidth;
 

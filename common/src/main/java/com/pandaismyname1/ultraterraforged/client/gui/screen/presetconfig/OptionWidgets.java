@@ -103,8 +103,8 @@ public final class OptionWidgets {
 		}
 
 		@Override
-		public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-			super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
+		public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+			super.extractWidgetRenderState(graphics);
 			renderModified(graphics, this, this.option.isModified(this.preset, this.baseline));
 		}
 
@@ -149,8 +149,8 @@ public final class OptionWidgets {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-			super.extractContents(graphics, mouseX, mouseY, partialTick);
+		protected void extractContents(GuiGraphicsExtractor graphics) {
+			super.extractContents(graphics);
 			renderModified(graphics, this, this.option.isModified(this.preset, this.baseline));
 		}
 

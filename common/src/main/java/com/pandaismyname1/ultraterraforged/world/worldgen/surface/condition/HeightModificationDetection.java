@@ -6,8 +6,6 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
 import net.minecraft.world.level.levelgen.material.condition.MaterialCondition;
 import com.pandaismyname1.ultraterraforged.world.worldgen.GeneratorContext;
@@ -49,8 +47,7 @@ public class HeightModificationDetection extends CellCondition {
 
 			@Override
 			public boolean test(Cell cell, int blockX, int blockZ, MaterialRuleContext surfaceContext, GeneratorContext generatorContext) {
-				ChunkAccess chunk = UTFMaterialContext.chunk();
-				return chunk != null && surfaceContext.blockY() == chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, blockX & 0xF, blockZ & 0xF) && surfaceContext.blockY() != generatorContext.levels.scale(cell.height);
+				return surfaceContext.blockY() == UTFMaterialContext.columnTop() && surfaceContext.blockY() != generatorContext.levels.scale(cell.height);
 			}
 		};
 

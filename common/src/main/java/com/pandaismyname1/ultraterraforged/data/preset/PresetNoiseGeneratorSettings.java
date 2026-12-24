@@ -34,7 +34,7 @@ public class PresetNoiseGeneratorSettings {
 		NoiseRouter router = PresetNoiseRouterData.overworld(densityFunctions);
 		ctx.register(NoiseGeneratorSettings.OVERWORLD, new NoiseGeneratorSettings(
 			NoiseSettings.create(-worldDepth, worldDepth + worldHeight),
-			Blocks.STONE.defaultBlockState(), Blocks.WATER.defaultBlockState(),
+			Blocks.WATER.defaultBlockState(),
 			router,
 			// the material rule is the preset's own, kept in the noise settings rather than registered by name
 			Holder.direct(PresetSurfaceRuleData.overworld(ctx.lookup(Registries.BIOME), densityFunctions, preset, noises)),
@@ -44,14 +44,14 @@ public class PresetNoiseGeneratorSettings {
 			Optional.of(PresetNoiseRouterData.overworldAquifers(densityFunctions, noiseParams)),
 			false,
 			new NoiseGeneratorSettings.DebugFunctions(List.of(
-				new NoiseGeneratorSettings.DebugFunctionEntry("N", router.finalDensity()),
-				new NoiseGeneratorSettings.DebugFunctionEntry("T", router.temperature()),
-				new NoiseGeneratorSettings.DebugFunctionEntry("V", router.vegetation()),
-				new NoiseGeneratorSettings.DebugFunctionEntry("C", router.continents()),
-				new NoiseGeneratorSettings.DebugFunctionEntry("E", router.erosion()),
-				new NoiseGeneratorSettings.DebugFunctionEntry("D", router.depth()),
-				new NoiseGeneratorSettings.DebugFunctionEntry("W", router.ridges()),
-				new NoiseGeneratorSettings.DebugFunctionEntry("PS", NoiseRouterData.getFunction(densityFunctions, PresetNoiseRouterData.OVERWORLD.preliminarySurfaceLevel()))
+				new NoiseGeneratorSettings.DebugFunctionEntry("Final Density", router.finalDensity()),
+				new NoiseGeneratorSettings.DebugFunctionEntry("Temperature", router.temperature()),
+				new NoiseGeneratorSettings.DebugFunctionEntry("Vegetation", router.vegetation()),
+				new NoiseGeneratorSettings.DebugFunctionEntry("Continents", router.continents()),
+				new NoiseGeneratorSettings.DebugFunctionEntry("Erosion", router.erosion()),
+				new NoiseGeneratorSettings.DebugFunctionEntry("Depth", router.depth()),
+				new NoiseGeneratorSettings.DebugFunctionEntry("Ridges", router.ridges()),
+				new NoiseGeneratorSettings.DebugFunctionEntry("Prelim Surface", NoiseRouterData.getFunction(densityFunctions, PresetNoiseRouterData.OVERWORLD.preliminarySurfaceLevel()))
 			))
 		));
     }

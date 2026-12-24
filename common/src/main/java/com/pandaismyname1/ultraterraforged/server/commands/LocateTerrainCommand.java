@@ -8,6 +8,7 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -32,7 +33,7 @@ public class LocateTerrainCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> commandDispatcher, CommandBuildContext commandBuildContext) {
     	commandDispatcher.register(
-    		Commands.literal("utf").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).then(
+    		Commands.literal("utf").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).then(
     			Commands.literal("locate").then(
     				TerrainArgument.terrain("terrain").executes((ctx) -> {
 	    				CommandSourceStack stack = ctx.getSource();

@@ -108,11 +108,11 @@ final class PerformanceModsSection {
 		}
 
 		@Override
-		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 			Font font = Minecraft.getInstance().font;
 			int middle = this.getY() + this.height / 2;
 			drawLamp(graphics, this.getX(), middle, this.report.light());
-			graphics.text(font, count(this.report), this.getX() + 11, middle - 4, this.isHoveredOrFocused() ? 0xFFFFFFFF : 0xFFA0A0A0);
+			graphics.text(font, count(this.report), this.getX() + 11, middle - 4, this.isHighlighted() ? 0xFFFFFFFF : 0xFFA0A0A0);
 		}
 
 		@Override
@@ -145,7 +145,7 @@ final class PerformanceModsSection {
 		}
 
 		@Override
-		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 			Font font = Minecraft.getInstance().font;
 			int middle = this.getY() + this.height / 2;
 			int x = this.getX() + 1;
@@ -221,9 +221,9 @@ final class PerformanceModsSection {
 		}
 
 		@Override
-		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 			Font font = Minecraft.getInstance().font;
-			if (this.isHoveredOrFocused()) {
+			if (this.isHighlighted()) {
 				graphics.fill(this.getX(), this.getY(), this.getX() + this.width, this.getY() + this.height, 0x30FFFFFF);
 			}
 			int middle = this.getY() + this.height / 2 - 4;

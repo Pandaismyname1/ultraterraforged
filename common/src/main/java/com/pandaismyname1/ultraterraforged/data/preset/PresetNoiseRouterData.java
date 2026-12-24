@@ -126,7 +126,7 @@ public class PresetNoiseRouterData {
         DensityFunction initialDensityWithoutJaggedness = slideOverworld(DensityFunctions.add(initialDensity, DensityFunctions.constant(UNIT * -90)).clamp(-64.0F, 64.0F), -worldDepth);
         DensityFunction preliminarySurfaceLevel = registerAndWrap(ctx, OVERWORLD.preliminarySurfaceLevel(), DensityFunctions.findTopSurface(DensityFunctions.add(initialDensityWithoutJaggedness, DensityFunctions.constant(-NoiseRouterData.NOISE_ZERO)), DensityFunctions.constant(properties.worldHeight), -worldDepth, CELL_HEIGHT));
         // as vanilla: interpolated between the chunk's corners
-        ctx.register(OVERWORLD.chunkSurfaceLevel(), DensityFunctions.interpolated(preliminarySurfaceLevel, 16, 1));
+        ctx.register(OVERWORLD.chunkSurfaceLevel(), DensityFunctions.linearUpscale(preliminarySurfaceLevel, 16, 1));
         ctx.register(OVERWORLD.finalDensity(), finalDensity(caves, worldDepth, densityFunctions, noiseParams));
     }
 
@@ -147,8 +147,8 @@ public class PresetNoiseRouterData {
 
     private static DensityFunction finalDensity(CaveSettings caves, int worldDepth, HolderGetter<DensityFunction> densityFunctions, HolderGetter<NormalNoise> noiseParams) {
         DensityFunction slopedCheese = getFunction(densityFunctions, OVERWORLD.slopedCheese());
-        DensityFunction entrances = caves.entranceCaveProbability > 0.0F ? DensityFunctions.min(slopedCheese, DensityFunctions.mul(DensityFunctions.constant(5.0F), DensityFunctions.interpolated(getFunction(densityFunctions, ENTRANCES), CELL_WIDTH, CELL_HEIGHT))) : slopedCheese;
-        DensityFunction slopedCheeseRange = DensityFunctions.mul(DensityFunctions.rangeChoice(slopedCheese, -1000000.0F, caves.cheeseCaveDepthOffset, entrances, DensityFunctions.interpolated(slideOverworld(underground(caves.cheeseCaveProbability, densityFunctions, noiseParams, slopedCheese), -worldDepth), CELL_WIDTH, CELL_HEIGHT)), DensityFunctions.constant(0.64F)).squeeze();
+        DensityFunction entrances = caves.entranceCaveProbability > 0.0F ? DensityFunctions.min(slopedCheese, DensityFunctions.mul(DensityFunctions.constant(5.0F), DensityFunctions.linearUpscale(getFunction(densityFunctions, ENTRANCES), CELL_WIDTH, CELL_HEIGHT))) : slopedCheese;
+        DensityFunction slopedCheeseRange = DensityFunctions.mul(DensityFunctions.rangeChoice(slopedCheese, -1000000.0F, caves.cheeseCaveDepthOffset, entrances, DensityFunctions.linearUpscale(slideOverworld(underground(caves.cheeseCaveProbability, densityFunctions, noiseParams, slopedCheese), -worldDepth), CELL_WIDTH, CELL_HEIGHT)), DensityFunctions.constant(0.64F)).squeeze();
         // structures' terrain adaption, which NoiseChunk added itself before 26.3
         return DensityFunctions.add(DensityFunctions.min(slopedCheeseRange, getFunction(densityFunctions, NOODLE)), DensityFunctions.beardifier());
     }
@@ -230,7 +230,7 @@ public class PresetNoiseRouterData {
     }
 
     private static DensityFunction yLimitedInterpolatable(DensityFunction y, DensityFunction whenInRange, int minYInclusive, int maxYInclusive, int whenOutOfRange) {
-    	return DensityFunctions.interpolated(DensityFunctions.rangeChoice(y, minYInclusive, maxYInclusive + 1, whenInRange, DensityFunctions.constant(whenOutOfRange)), CELL_WIDTH, CELL_HEIGHT);
+    	return DensityFunctions.linearUpscale(DensityFunctions.rangeChoice(y, minYInclusive, maxYInclusive + 1, whenInRange, DensityFunctions.constant(whenOutOfRange)), CELL_WIDTH, CELL_HEIGHT);
     }
 
     // NoiseRouterData.QuantizedSpaghettiRarity: the spaghetti noise, stretched more where the modulator is higher

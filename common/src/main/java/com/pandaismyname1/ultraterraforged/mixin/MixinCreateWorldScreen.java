@@ -1,7 +1,9 @@
 package com.pandaismyname1.ultraterraforged.mixin;
 
 import java.io.IOException;
-import java.util.Arrays;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -9,11 +11,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import net.minecraft.client.gui.components.toasts.SystemToast;
-import net.minecraft.client.gui.components.tabs.Tab;
+import net.minecraft.client.gui.components.tabs.MenuTabBar;
 import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
@@ -72,17 +73,15 @@ abstract class MixinCreateWorldScreen extends Screen implements TerrainState.Hol
 		}
 	}
 
-	@ModifyArg(
+	@WrapOperation(
 		method = "init",
 		at = @At(
 			value = "INVOKE",
-			target = "Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;addTabs([Lnet/minecraft/client/gui/components/tabs/Tab;)Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;"
+			target = "Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;build()Lnet/minecraft/client/gui/components/tabs/MenuTabBar;"
 		)
 	)
-	private Tab[] ultraterraforged$addTerrainTab(Tab[] tabs) {
-		Tab[] withTerrain = Arrays.copyOf(tabs, tabs.length + 1);
-		withTerrain[tabs.length] = new TerrainTab((CreateWorldScreen) (Object) this);
-		return withTerrain;
+	private MenuTabBar ultraterraforged$addTerrainTab(MenuTabBar.Builder builder, Operation<MenuTabBar> build) {
+		return build.call(builder.addTab(TerrainTab.title(), new TerrainTab((CreateWorldScreen) (Object) this)));
 	}
 
 	// make the world's datapacks match the chosen world type before creating it

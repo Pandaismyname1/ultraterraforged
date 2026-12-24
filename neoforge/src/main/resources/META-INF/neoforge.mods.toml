@@ -22,14 +22,14 @@ config="ultraterraforged-neoforge.mixins.json"
 [[dependencies.ultraterraforged]]
     modId="neoforge"
     type="required"
-    versionRange="[26.3,27)"
+    versionRange="[26.4.1-beta,27)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.ultraterraforged]]
     modId="minecraft"
     type="required"
-    versionRange="[26.3,26.4)"
+    versionRange="[26.4.1,26.5)"
     ordering="NONE"
     side="BOTH"
 

@@ -10,7 +10,6 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
-import net.minecraft.util.Mth;
 
 /**
  * A vertical list of widgets that scrolls when it doesn't fit. Tabs can only contain widgets, so the list is one
@@ -36,7 +35,7 @@ public class ScrollingPanel extends AbstractWidget {
 		this.children.clear();
 		this.children.addAll(children);
 		this.pressed = null;
-		this.scroll = Mth.clamp(this.scroll, 0.0D, this.maxScroll());
+		this.scroll = Math.clamp(this.scroll, 0.0D, this.maxScroll());
 	}
 
 	public void setBounds(int x, int y, int width, int height) {
@@ -44,7 +43,7 @@ public class ScrollingPanel extends AbstractWidget {
 		this.setY(y);
 		this.width = width;
 		this.height = height;
-		this.scroll = Mth.clamp(this.scroll, 0.0D, this.maxScroll());
+		this.scroll = Math.clamp(this.scroll, 0.0D, this.maxScroll());
 	}
 
 	public void scrollToBottom() {
@@ -67,23 +66,25 @@ public class ScrollingPanel extends AbstractWidget {
 			child.setY(y);
 			child.setWidth(childWidth);
 			child.height = ROW_HEIGHT;
-			child.visible = y + ROW_HEIGHT > this.getY() && y < this.getY() + this.height;
+			child.setVisible(y + ROW_HEIGHT > this.getY() && y < this.getY() + this.height);
 			y += ROW_HEIGHT + ROW_SPACING;
 		}
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 		this.layoutChildren();
 		// children outside the panel must not react to the mouse
-		boolean inside = this.isMouseOver(mouseX, mouseY);
-		int childMouseX = inside ? mouseX : -1;
-		int childMouseY = inside ? mouseY : -1;
+		boolean inside = this.isMouseOver(graphics.mouseX(), graphics.mouseY());
 
 		graphics.enableScissor(this.getX(), this.getY(), this.getX() + this.width, this.getY() + this.height);
 		for (AbstractWidget child : this.children) {
-			if (child.visible) {
-				child.extractRenderState(graphics, childMouseX, childMouseY, partialTick);
+			if (child.isVisible()) {
+				if (inside) {
+					child.extractRenderState(graphics);
+				} else {
+					graphics.extractWithoutMouse(() -> child.extractRenderState(graphics));
+				}
 			}
 		}
 		graphics.disableScissor();
@@ -105,7 +106,7 @@ public class ScrollingPanel extends AbstractWidget {
 		}
 		this.layoutChildren();
 		for (AbstractWidget child : this.children) {
-			if (child.visible && child.isMouseOver(event.x(), event.y()) && child.mouseClicked(event, doubleClick)) {
+			if (child.isVisible() && child.isMouseOver(event.x(), event.y()) && child.mouseClicked(event, doubleClick)) {
 				this.pressed = child;
 				return true;
 			}
@@ -133,7 +134,7 @@ public class ScrollingPanel extends AbstractWidget {
 		if (!this.isMouseOver(mouseX, mouseY) || this.maxScroll() <= 0) {
 			return false;
 		}
-		this.scroll = Mth.clamp(this.scroll - delta * (ROW_HEIGHT + ROW_SPACING), 0.0D, this.maxScroll());
+		this.scroll = Math.clamp(this.scroll - delta * (ROW_HEIGHT + ROW_SPACING), 0.0D, this.maxScroll());
 		return true;
 	}
 

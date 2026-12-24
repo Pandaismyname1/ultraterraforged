@@ -143,6 +143,15 @@ public class PresetSurfaceRuleData {
         	MaterialRules.ifTrue(MaterialRules.noiseCondition3d(Noises.SULFUR_CAVE_GRADIENT, 0.0, 0.4F), SULFUR),
         	MaterialRules.ifTrue(MaterialRules.noiseCondition3d(Noises.SULFUR_CAVE_GRADIENT, 0.4F), CINNABAR)
         );
+        MaterialCondition iceCaves = MaterialRules.isBiome(biomes, Biomes.ICE_CAVES);
+        // vanilla's bands of calcite and packed ice through the ice caves
+        MaterialRule iceCaveBands = MaterialRules.sequence(
+        	MaterialRules.ifTrue(MaterialRules.noiseCondition3d(Noises.ICE_CAVE_GRADIENT, -0.6F, -0.5), CALCITE),
+        	MaterialRules.ifTrue(MaterialRules.noiseCondition3d(Noises.ICE_CAVE_GRADIENT, -0.5, 0.2F), PACKED_ICE),
+        	MaterialRules.ifTrue(MaterialRules.noiseCondition3d(Noises.ICE_CAVE_GRADIENT, 0.2F, 0.3F), CALCITE),
+        	MaterialRules.ifTrue(MaterialRules.noiseCondition3d(Noises.ICE_CAVE_GRADIENT, 0.3F, 0.5), PACKED_ICE),
+        	MaterialRules.ifTrue(MaterialRules.noiseCondition3d(Noises.ICE_CAVE_GRADIENT, 0.5, 0.7F), CALCITE)
+        );
         // steep slopes wear down to bare rock and coarse dirt, unless the preset turns erosion off
         // (and everything above the rock line, which the default presets set above the build limit)
         // (sand dunes are steep but loose, so they stay sand)
@@ -229,6 +238,13 @@ public class PresetSurfaceRuleData {
         		sulfurCaves,
         		MaterialRules.sequence(
         			sulfurCaveBands,
+        			STONE
+        		)
+        	),
+        	MaterialRules.ifTrue(
+        		iceCaves,
+        		MaterialRules.sequence(
+        			iceCaveBands,
         			STONE
         		)
         	)
@@ -710,8 +726,9 @@ public class PresetSurfaceRuleData {
         		// tors and skerries are bare rock: the rock layers, or plain stone without them
         		MaterialRules.ifTrue(MaterialRules.not(UTFSurfaceConditions.terrain(TerrainType.TOR, TerrainType.SKERRY)), surface)
         	),
-        	// vanilla's underground rule: the sulfur caves are banded all through, not just at the surface
-        	MaterialRules.ifTrue(sulfurCaves, sulfurCaveBands)
+        	// vanilla's underground rule: the sulfur and ice caves are banded all through, not just at the surface
+        	MaterialRules.ifTrue(sulfurCaves, sulfurCaveBands),
+        	MaterialRules.ifTrue(iceCaves, iceCaveBands)
         ));
         // vanilla's gradual change from stone to deepslate; with rock layers the deepslate is layered too
         MaterialCondition deepslateLevel = MaterialRules.verticalGradient("deepslate", VerticalAnchor.absolute(0), VerticalAnchor.absolute(DEEPSLATE_TOP));
@@ -728,6 +745,9 @@ public class PresetSurfaceRuleData {
         	}
         	list.add(strata);
         }
+
+        // since 26.4 the noise has no default block: what no rule takes is stone because this says so
+        list.add(STONE);
 
         MaterialRule rules = MaterialRules.sequence(list);
         return rules;

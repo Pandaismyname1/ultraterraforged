@@ -5,7 +5,6 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -71,7 +70,7 @@ public final class FrozenFalls {
 						continue;
 					}
 					BlockState water = source.getBlockState(from.set(x + side[0], surface, z + side[1]));
-					boolean frozen = water.is(Blocks.ICE) || (water.is(Blocks.WATER) && !source.getNoiseBiome(QuartPos.fromBlock(from.getX()), QuartPos.fromBlock(surface), QuartPos.fromBlock(from.getZ())).value().warmEnoughToRain(from, levels.waterLevel));
+					boolean frozen = water.is(Blocks.ICE) || (water.is(Blocks.WATER) && !source.getBiome(from.getX(), surface, from.getZ()).value().warmEnoughToRain(from, levels.waterLevel));
 					// open to the fall: this column is air just below the river's surface
 					if (frozen && chunk.getBlockState(pos.set(x, surface - 1, z)).isAir()) {
 						top = surface;

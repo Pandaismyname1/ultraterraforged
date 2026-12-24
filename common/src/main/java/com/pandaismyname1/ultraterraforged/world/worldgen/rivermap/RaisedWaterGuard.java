@@ -2,9 +2,6 @@ package com.pandaismyname1.ultraterraforged.world.worldgen.rivermap;
 
 import org.jetbrains.annotations.Nullable;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.chunk.ChunkAccess;
 import com.pandaismyname1.ultraterraforged.world.worldgen.GeneratorContext;
 import com.pandaismyname1.ultraterraforged.world.worldgen.cell.Cell;
 import com.pandaismyname1.ultraterraforged.world.worldgen.heightmap.Levels;
@@ -19,22 +16,22 @@ import com.pandaismyname1.ultraterraforged.world.worldgen.heightmap.Levels;
 public final class RaisedWaterGuard {
 	private static final int NONE = Integer.MIN_VALUE;
 
-	private final ChunkAccess chunk;
+	@Nullable
+	private final RaisedWater inside;
 	private final GeneratorContext context;
 	private final int minX;
 	private final int minZ;
-	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	// for the ring of columns around the chunk (18 by 18, the chunk's own unused), the ground under its raised water and
 	// the water's surface, or NONE; the neighbouring chunks may not have their water yet
 	@Nullable
 	private int[] beside;
 
-	public RaisedWaterGuard(ChunkAccess chunk, GeneratorContext context) {
-		ChunkPos chunkPos = chunk.getPos();
-		this.chunk = chunk;
+	// the chunk's own raised water, null if it has none, and the chunk's corner
+	public RaisedWaterGuard(@Nullable RaisedWater inside, GeneratorContext context, int minX, int minZ) {
+		this.inside = inside;
 		this.context = context;
-		this.minX = chunkPos.getMinBlockX();
-		this.minZ = chunkPos.getMinBlockZ();
+		this.minX = minX;
+		this.minZ = minZ;
 	}
 
 	public boolean keeps(int x, int y, int z) {
@@ -46,7 +43,7 @@ public final class RaisedWaterGuard {
 		int dx = x - this.minX;
 		int dz = z - this.minZ;
 		if (dx >= 0 && dx < 16 && dz >= 0 && dz < 16) {
-			return !this.chunk.getBlockState(this.pos.set(x, y, z)).getFluidState().isEmpty();
+			return this.inside != null && this.inside.isWater(dx, y, dz);
 		}
 		int[] beside = this.beside();
 		int i = ((dz + 1) * 18 + dx + 1) * 2;

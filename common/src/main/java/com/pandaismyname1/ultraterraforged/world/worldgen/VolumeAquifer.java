@@ -16,18 +16,20 @@ public class VolumeAquifer implements Aquifer {
 	private final Aquifer above;
 	private final int maxY;
 	private Aquifer last;
-	@Nullable
-	private RaisedWaterGuard guard;
+	private final RaisedWaterGuard guard;
+	private boolean carving;
 
-	public VolumeAquifer(Aquifer inside, Aquifer above, int maxY) {
+	public VolumeAquifer(Aquifer inside, Aquifer above, int maxY, RaisedWaterGuard guard) {
 		this.inside = inside;
 		this.above = above;
 		this.maxY = maxY;
 		this.last = inside;
+		this.guard = guard;
 	}
 
-	public void setGuard(@Nullable RaisedWaterGuard guard) {
-		this.guard = guard;
+	// the same aquifer fills the noise and is asked what carvers leave; the guard only has a say in the second
+	public void setCarving(boolean carving) {
+		this.carving = carving;
 	}
 
 	@Nullable
@@ -36,7 +38,7 @@ public class VolumeAquifer implements Aquifer {
 		this.last = blockY > this.maxY ? this.above : this.inside;
 		BlockState state = this.last.computeSubstance(blockX, blockY, blockZ, density);
 		// null leaves the block alone
-		if (this.guard != null && state != null && state.getFluidState().isEmpty() && this.guard.keeps(blockX, blockY, blockZ)) {
+		if (this.carving && state != null && state.getFluidState().isEmpty() && this.guard.keeps(blockX, blockY, blockZ)) {
 			return null;
 		}
 		return state;

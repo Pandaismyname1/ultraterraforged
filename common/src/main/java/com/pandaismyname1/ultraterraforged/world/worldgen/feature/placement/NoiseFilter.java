@@ -27,7 +27,7 @@ class NoiseFilter implements PlacementFilter {
 	
 	@Override
 	public boolean shouldPlace(PlacementContext ctx, RandomSource rand, BlockPos pos) {
-		return this.noise.value().compute(pos.getX(), pos.getZ(), (int) ctx.getLevel().getSeed()) > this.threshold;
+		return this.noise.value().compute(pos.getX(), pos.getZ(), (int) ctx.level().getSeed()) > this.threshold;
 	}
 	
 	@Override

@@ -14,6 +14,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
 import net.minecraft.world.level.levelgen.structure.Structure.GenerationStub;
 import com.pandaismyname1.ultraterraforged.registries.UTFRegistries;
+import com.pandaismyname1.ultraterraforged.world.worldgen.UTFRandomState;
 import com.pandaismyname1.ultraterraforged.world.worldgen.structure.rule.StructureRule;
 
 // each structure rule has its say only over the structures it's for; it once kept every structure of every mod away
@@ -31,7 +32,14 @@ public class MixinStructure {
 		if(generationStub.isEmpty()) {
 			return;
 		}
-		RegistryAccess registry = generationContext.registryAccess();
+		// since 26.4 the context only has getters, which can't go through the rules
+		if(!((Object) generationContext.randomState() instanceof UTFRandomState utfRandomState)) {
+			return;
+		}
+		RegistryAccess registry = utfRandomState.registryAccess();
+		if(registry == null) {
+			return;
+		}
 		Holder<Structure> structure = registry.lookupOrThrow(Registries.STRUCTURE).wrapAsHolder((Structure) (Object) this);
 		for(StructureRule structureRule : registry.lookupOrThrow(UTFRegistries.STRUCTURE_RULE)) {
 			if(structureRule.appliesTo(structure) && !structureRule.test(generationContext.randomState(), generationStub.get().position())) {

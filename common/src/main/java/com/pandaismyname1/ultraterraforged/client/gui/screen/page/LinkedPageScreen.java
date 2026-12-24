@@ -15,6 +15,7 @@ public abstract class LinkedPageScreen extends Screen {
 				  cancelButton,
 				  doneButton;
 	protected Page currentPage;
+	private Label titleLabel;
 	
 	protected LinkedPageScreen() {
 		super(CommonComponents.EMPTY);
@@ -57,8 +58,8 @@ public abstract class LinkedPageScreen extends Screen {
 		
 		this.currentPage.init();
 
-		// these must be overlayed onto the current page
-		this.addRenderableOnly(new Label(16, 15, 20, 20, this.currentPage.title()));
+		// only drawn, in extractRenderState: it isn't a widget to focus or click
+		this.titleLabel = new Label(16, 15, 20, 20, this.currentPage.title());
 
 		this.addRenderableWidget(this.cancelButton);
 		this.addRenderableWidget(this.doneButton);
@@ -67,8 +68,10 @@ public abstract class LinkedPageScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
-		super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
+		// over the page
+		this.titleLabel.extractRenderState(graphics);
 	}
 	
 	@Override

@@ -98,8 +98,8 @@ public class TerrainTab implements Tab {
 		this.updateLabels();
 	}
 
-	@Override
-	public Component getTabTitle() {
+	// the tab bar's label for it
+	public static Component title() {
 		return Component.translatable(UTFTranslationKeys.GUI_TERRAIN_TAB_TITLE);
 	}
 

@@ -16,7 +16,7 @@ abstract class CellFilter implements PlacementFilter {
 	
 	@Override
 	public boolean shouldPlace(PlacementContext ctx, RandomSource rand, BlockPos pos) {
-		WorldGenLevel level = ctx.getLevel();
+		WorldGenLevel level = ctx.level();
 		RandomState randomState = level.getLevel().getChunkSource().randomState();
 		
 		@Nullable
