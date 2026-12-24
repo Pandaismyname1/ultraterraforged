@@ -20,7 +20,7 @@ jobs:
               const match = body.match(new RegExp('^### ' + heading + '[^\\n]*\\n+([^\\n]+)', 'm'));
               return match ? match[1].trim() : null;
             };
-            const versions = { '1.20.1': 'mc: 1.20.1', '1.21.1': 'mc: 1.21.1', '26.1': 'mc: 26.1', '26.2': 'mc: 26.2', '26.3': 'mc: 26.3' };
+            const versions = { '1.20.1': 'mc: 1.20.1', '1.21.1': 'mc: 1.21.1', '26.1': 'mc: 26.1', '26.2': 'mc: 26.2', '26.3': 'mc: 26.3', '26.4': 'mc: 26.4' };
             const loaders = { 'Fabric': 'loader: fabric', 'NeoForge': 'loader: neoforge', 'Forge': 'loader: forge' };
             const labels = [versions[answer('Minecraft version')], loaders[answer('Mod loader')]].filter(Boolean);
             if (labels.length > 0) {
