@@ -578,11 +578,11 @@ public class ClientTest implements ClientModInitializer {
 		throw new IllegalStateException("No text box in " + this.describeWidgets(screen));
 	}
 
-	private static final KeyEvent PRESS = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0);
+	private static final KeyEvent PRESS = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0, false);
 
 	private AbstractButton button(Screen screen, String text) {
 		for (var child : screen.children()) {
-			if (child instanceof AbstractButton button && button.visible && button.getMessage().getString().startsWith(text)) {
+			if (child instanceof AbstractButton button && button.isVisible() && button.getMessage().getString().startsWith(text)) {
 				return button;
 			}
 		}

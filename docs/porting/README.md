@@ -1,4 +1,4 @@
-# Porting UTF to 1.21.1 → 26.1 → 26.1.2 → 26.2 → 26.3
+# Porting UTF to 1.21.1 → 26.1 → 26.1.2 → 26.2 → 26.3 → 26.4.1
 
 Exploration done 2026-09-27 against the 1.20.1 line (commit `036d949`). **1.21.1 was ported on 2026-09-28** (branch
 `1.21.1`; what differed from the plan is at the end of [1.21.1.md](1.21.1.md)); the later hops are still plans.
@@ -22,6 +22,7 @@ Anything not confirmed is marked **verify**.
 | 26.1 → **26.1.2** | 0 | Nothing: one added GUI method in the whole jar | – | – | [26.1.md](26.1.md) (build once for `>=26.1 <26.2`) |
 | 26.1.2 → **26.2** | +124 in 29 files | Surface-rule `MapCodec`s, `isBiome(HolderGetter…)`, `noiseCondition2d`, tag providers, `MenuTabBar`, `gui.setScreen` | Minor; vanilla now does what two UTF mixins do | S–M | [26.2.md](26.2.md) |
 | 26.2 → **26.3** | +873 in 74 files | **Vanilla worldgen rewrite**: compiled density samplers, material rules, feature/carver configs merged, new chunk pipeline | **About half the common mixins lose their targets**; the terrain-injection design has to change | XL | [26.3.md](26.3.md) |
+| 26.3 → **26.4.1** | ~75 in `common` | Noise, surface and carving in **one pass over columns**; GUI extract methods; serializable command arguments | Raised water and the surface hooks move to `NoiseChunk`/`ChunkTerrainBuilder` | M | [26.4.md](26.4.md) (done) |
 
 Per-file error lists: [census/](census). Mixin and access-widener status per version: [census/mixin-targets.txt](census/mixin-targets.txt) and [census/aw-check.txt](census/aw-check.txt).
 
@@ -72,6 +73,7 @@ Per-file error lists: [census/](census). Mixin and access-widener status per ver
 | [26.1.md](26.1.md) | 1.21.1 → 26.1/26.1.2: errors by fix, silent changes, mixins, GUI, world creation |
 | [26.2.md](26.2.md) | 26.1.2 → 26.2 |
 | [26.3.md](26.3.md) | 26.2 → 26.3: the rewrite, with a solution per subsystem and a checklist |
+| [26.4.md](26.4.md) | 26.3 → 26.4.1: what changed, and where the hooks are now |
 | [verification.md](verification.md) | How to re-run every check: class dumps, mixin/AW checks, compile census, vanilla datagen, test plan |
 | [inventory.md](inventory.md) | Every Minecraft and loader API UTF touches, as of 1.20.1: mixins, AW, `@ExpectPlatform`, registrations, GUI, datagen, tests |
 | [census/](census) | Raw per-file compile errors per hop, plus mixin and AW check output |
