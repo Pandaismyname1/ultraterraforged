@@ -15,6 +15,11 @@ final class RockShelters implements CaveFeatures.Feature {
 	// a cliff rises at least this many blocks over its foot, within REACH blocks
 	private static final int CLIFF = 8;
 	private static final int REACH = 6;
+	// ground this close to a drop as high as a cliff is a step in the cliff's face, not its foot
+	private static final int FACE = 3;
+	// the ground in and around a chunk that carving it looks at
+	private static final int BORDER = REACH + FACE;
+	private static final int SIZE = 16 + BORDER * 2;
 
 	private final Noise depth;
 	private final Noise height;
@@ -33,16 +38,26 @@ final class RockShelters implements CaveFeatures.Feature {
 		if (!suits(middle.terrain)) {
 			return;
 		}
+		int[] ground = new int[SIZE * SIZE];
+		for (int dz = 0; dz < SIZE; dz++) {
+			for (int dx = 0; dx < SIZE; dx++) {
+				ground[dz * SIZE + dx] = carving.ground(carving.minX + dx - BORDER, carving.minZ + dz - BORDER);
+			}
+		}
 		for (int dz = 0; dz < 16; dz++) {
 			for (int dx = 0; dx < 16; dx++) {
 				int x = carving.minX + dx;
 				int z = carving.minZ + dz;
-				int top = carving.ground(x, z);
+				int column = (dz + BORDER) * SIZE + dx + BORDER;
+				int top = ground[column];
 				for (int[] direction : DIRECTIONS) {
 					// the foot of the cliff this column is part of, and how far this column lies back from its face
 					for (int step = 1; step <= REACH; step++) {
-						int foot = carving.ground(x + direction[0] * step, z + direction[1] * step);
-						if (foot > top - CLIFF) {
+						int at = column + (direction[1] * SIZE + direction[0]) * step;
+						int foot = ground[at];
+						// a cliff's face comes down in steps, each of them well below the last: only the lowest is its foot.
+						// Worn in at every step, the whole face was riddled with holes (#24)
+						if (foot > top - CLIFF || onFace(ground, at)) {
 							continue;
 						}
 						float worn = (1.0F + this.depth.compute(x, z, 0) * 6.0F) * this.frequency;
@@ -58,6 +73,17 @@ final class RockShelters implements CaveFeatures.Feature {
 				}
 			}
 		}
+	}
+
+	// whether the cliff goes on down from a place
+	private static boolean onFace(int[] ground, int at) {
+		int lowest = ground[at] - CLIFF;
+		for (int step = 1; step <= FACE; step++) {
+			if (ground[at + step] <= lowest || ground[at - step] <= lowest || ground[at + step * SIZE] <= lowest || ground[at - step * SIZE] <= lowest) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static boolean suits(Terrain terrain) {

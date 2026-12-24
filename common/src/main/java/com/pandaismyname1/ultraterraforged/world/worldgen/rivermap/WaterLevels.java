@@ -47,6 +47,9 @@ import it.unimi.dsi.fastutil.longs.LongSet;
  *   river passing through them, like a fork near the river it flows into, lies lower (#6 again): the land beside each
  *   river is carved by the lakes and the other rivers as the world is, and the rivers are levelled a few times over,
  *   each time from the others' latest water.
+ * - wetlands bring down the land around them too, wider than their river: a river near another's wetland lies as low as
+ *   the wetland leaves the land, and a wetland lies as low as the lowest water of its own stretch of river; higher, they
+ *   stood over each other behind thin walls (#23).
  * - a lake's water lies below its shore all round.
  */
 public final class WaterLevels {
@@ -101,9 +104,9 @@ public final class WaterLevels {
 			for (Network network : networks) {
 				level(network, levels.water, gorge, survey, levels);
 			}
-		}
-		for (Network network : networks) {
-			levelWetlands(network, levels);
+			for (Network network : networks) {
+				levelWetlands(network, levels);
+			}
 		}
 	}
 
@@ -149,16 +152,22 @@ public final class WaterLevels {
 		}
 	}
 
-	// wetlands take the level of their stretch of river, if it's level enough
+	// wetlands take the lowest level of the river as far as they reach along it, if it's level enough there; going by the
+	// two ends alone, the river climbed above its wetland, or dropped below it, in between (#23)
 	private static void levelWetlands(Network network, Levels levels) {
 		RiverPopulator carver = network.riverCarver();
 		for (WetlandPopulator wetland : network.wetlands()) {
-			float upstream = carver.waterLevelAt(wetland.startT);
-			float downstream = carver.waterLevelAt(wetland.endT);
-			if (upstream - downstream > WETLAND_DROP * levels.unit) {
+			float reach = wetland.radius() / carver.river.length;
+			float lowest = Float.MAX_VALUE;
+			float highest = 0.0F;
+			for (float level : carver.waterLevels(wetland.startT - reach, wetland.endT + reach)) {
+				lowest = Math.min(lowest, level);
+				highest = Math.max(highest, level);
+			}
+			if (highest - lowest > WETLAND_DROP * levels.unit) {
 				wetland.disable();
 			} else {
-				wetland.setWaterLevel(downstream);
+				wetland.setWaterLevel(lowest);
 			}
 		}
 		for (Network child : network.children()) {

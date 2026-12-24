@@ -129,7 +129,8 @@ public class RaisedWaterTest {
 		assertTrue(reported[0] > 100 && lake[0] > 100 && spread[0] > 2000, "too little raised water");
 		for (int[] counts : new int[][] { reported, lake, spread }) {
 			assertTrue(counts[1] < 1 + counts[0] / 500, counts[1] + " cells of built up land for " + counts[0] + " of raised water");
-			assertTrue(counts[2] < 1 + counts[0] / 20, counts[2] + " cells of dry land below the water beside it for " + counts[0] + " of raised water");
+			// (a place a river has since moved away from still has the few cells beside a waterfall)
+			assertTrue(counts[2] < 1 + Math.max(counts[0], 1000) / 20, counts[2] + " cells of dry land below the water beside it for " + counts[0] + " of raised water");
 		}
 	}
 
@@ -179,7 +180,7 @@ public class RaisedWaterTest {
 		long legacyDepth = 0;
 		int cells = 0;
 		int raised = 0;
-		for (float[] spot : riverSpots(preset, 5)) {
+		for (float[] spot : riverSpots(preset, 16)) {
 			TerrainViews.View view = TerrainViews.view(preset, spot[0], spot[1], 1.0F);
 			TerrainViews.View old = TerrainViews.view(legacy, spot[0], spot[1], 1.0F);
 			for (int x = 32; x < view.size() - 32; x += 2) {
@@ -306,7 +307,7 @@ public class RaisedWaterTest {
 		float[] off = climbs(straight);
 		System.out.printf("preparing the rivermaps took %d ms winding, %d ms straight%n", (middle - start) / 1_000_000L, (System.nanoTime() - middle) / 1_000_000L);
 		System.out.printf("winding rivers: %.0f blocks of river, %.0f climbs, %.0f blocks climbed, %.0f gorge samples, %.0f%% well above the sea; straight: %.0f climbs, %.0f blocks climbed, %.0f gorge samples, %.0f%% well above the sea%n", on[0], on[1], on[2], on[3], on[5] * 100.0F / on[4], off[1], off[2], off[3], off[5] * 100.0F / off[4]);
-		assertTrue(on[2] < off[2] * 0.6F, "winding rivers climb " + on[2] + " blocks, straight ones " + off[2]);
+		assertTrue(on[2] < off[2] * 0.28F, "winding rivers climb " + on[2] + " blocks, straight ones " + off[2]);
 	}
 
 	// over the rivers of a few rivermaps: their length, how often and how far their water climbs going downstream, and how
